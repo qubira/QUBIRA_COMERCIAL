@@ -14401,8 +14401,10 @@ document.getElementById('sf-switch-btn')?.addEventListener('click', () => { wind
   function tick() {
     if (!localStorage.getItem('qc_token')) return;
     const elapsed = Date.now() - lastActivity;
-    if (elapsed >= LOGOUT_AFTER_MS) { hideWarning(); onLogout(); return; }
-    if (elapsed >= WARN_AFTER_MS) showWarning();
+    // Red de empresa: /api/public/sesion-red.js publica la política (2 h o sin límite)
+    const limRed = window.QubiraSesion && window.QubiraSesion.inactividadMs;
+    if (elapsed >= (limRed || LOGOUT_AFTER_MS)) { hideWarning(); onLogout(); return; }
+    if (elapsed >= (limRed ? limRed - 30000 : WARN_AFTER_MS)) showWarning();
 
     const now = Date.now();
     if (now - lastHeartbeatAt >= HEARTBEAT_MS) { lastHeartbeatAt = now; heartbeat(); }
@@ -14425,6 +14427,7 @@ document.getElementById('topbar-btn-eye')?.addEventListener('click', () => {
 <!-- Estado del servidor QUBIRA (tiempo encendido y horas de Render) -->
 <script src="https://api-qubira.onrender.com/api/public/estado.js" defer></script>
 <script src="https://api-qubira.onrender.com/api/public/notificaciones.js?v=20261121" data-token="qc_token" defer></script>
+<script src="https://api-qubira.onrender.com/api/public/sesion-red.js" data-token="qc_token" defer></script>
 
 <script src="./pie-modulo.js?v=1" data-token="qc_token" defer></script>
 </body>
