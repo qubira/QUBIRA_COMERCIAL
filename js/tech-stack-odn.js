@@ -788,7 +788,12 @@
     };
   }
 
-  function imprimirEstructura() {
+  // Imprimir pide 2FA y sale con marca de agua (doc-seguro.js, ISO 27001)
+   function imprimirEstructura() {
+     if (!window.QubiraDoc) { alert('No se pudo cargar la verificación en dos pasos. Recarga la página.'); return; }
+     window.QubiraDoc.exigir('imprimir', { titulo: 'Tech Stack' }).then(ok => { if (ok) imprimirEstructuraVerificado(ok); });
+   }
+   function imprimirEstructuraVerificado(okDoc) {
     const wrap = document.getElementById('ts-odn-content-wrap');
     const cols = document.getElementById('ts-odn-cols-wrapper');
     if (!wrap || !cols || !_activeStack) return;
@@ -917,6 +922,7 @@
         <tbody>${filasDetalle}</tbody></table>
         <div class="ts-print-pie">${pie}</div>
       </section>
+      ${window.QubiraDoc.marcaImpresionHtml(okDoc.traza)}
     </body></html>`);
     doc.close();
     const listo = Promise.all([
@@ -924,7 +930,7 @@
       ...Array.from(doc.images).map(img => img.complete ? null : new Promise(r => { img.onload = img.onerror = r; })),
     ]);
     Promise.race([listo, new Promise(r => setTimeout(r, 3000))]).then(() => setTimeout(() => {
-      try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) { window.print(); }
+      try { frame.contentWindow.focus(); frame.contentWindow.print(); } catch (e) { window.QubiraDoc.imprimirConPermiso(okDoc); }
       setTimeout(() => frame.remove(), 3000);
     }, 150));
   }

@@ -3192,7 +3192,7 @@
 
 <div class="toast-wrap" id="toast-wrap"></div>
 
-<script src="js/tech-stack-odn.js?v=13"></script>
+<script src="js/tech-stack-odn.js?v=14"></script>
 <script src="js/odacl-templates.js?v=1"></script>
 <script>
 'use strict';
@@ -8628,8 +8628,16 @@ function quickPrintContract(id) {
 // 297 mm se desbordaba un poco a la siguiente (el doble de páginas). Ahora
 // se imprime solo el documento en un iframe con hojas A4 exactas.
 // ══════════════════════════════════════════════════════
+// Imprimir pide 2FA y queda auditado (doc-seguro.js). Contratos y proformas (CTR, PRF) se
+// entregan al cliente: sin marca «uso interno». El resto sale con marca de agua.
 function imprimirDocumentoAislado(nodo, titulo, cssExtra = '') {
   if (!nodo) { toast('error', 'Nada que imprimir', 'Abre primero el documento.'); return; }
+  if (!window.QubiraDoc) { toast('error', 'Verificación no disponible', 'Recarga la página para imprimir.'); return; }
+  const codigoDoc = ((nodo.innerText || '').match(/[A-Z]{2,5}-[A-Z]{3}(?:-\d{4})?-\d{2,}/) || [''])[0];
+  const metaDoc = { codigo: codigoDoc, titulo, externo: /-(CTR|PRF)-/.test(codigoDoc) || /contrato|proforma|cotizaci/i.test(titulo || '') };
+  window.QubiraDoc.exigir('imprimir', metaDoc).then(ok => { if (ok) imprimirDocumentoAisladoVerificado(nodo, titulo, cssExtra, ok, metaDoc); });
+}
+function imprimirDocumentoAisladoVerificado(nodo, titulo, cssExtra, okDoc, metaDoc) {
   const copia = nodo.cloneNode(true);
   copia.removeAttribute('style');
   copia.querySelectorAll('[contenteditable]').forEach(el => el.removeAttribute('contenteditable'));
@@ -8647,7 +8655,7 @@ function imprimirDocumentoAislado(nodo, titulo, cssExtra = '') {
   document.body.appendChild(iframe);
   const doc = iframe.contentDocument;
   doc.open();
-  doc.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)}</title>${estilos}<style>${base}${cssExtra}</style></head><body>${copia.outerHTML}</body></html>`);
+  doc.write(`<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>${esc(titulo)}</title>${estilos}<style>${base}${cssExtra}</style></head><body>${copia.outerHTML}${metaDoc.externo ? '' : window.QubiraDoc.marcaImpresionHtml(okDoc.traza)}</body></html>`);
   doc.close();
   const imprimir = () => {
     try { iframe.contentWindow.focus(); iframe.contentWindow.print(); } finally { setTimeout(() => iframe.remove(), 2000); }
@@ -14428,6 +14436,7 @@ document.getElementById('topbar-btn-eye')?.addEventListener('click', () => {
 <script src="https://api-qubira.onrender.com/api/public/estado.js" defer></script>
 <script src="https://api-qubira.onrender.com/api/public/notificaciones.js?v=20261121" data-token="qc_token" defer></script>
 <script src="https://api-qubira.onrender.com/api/public/sesion-red.js" data-token="qc_token" defer></script>
+<script src="https://api-qubira.onrender.com/api/public/doc-seguro.js" data-token="qc_token" data-modulo="ODN" defer></script>
 
 <script src="./pie-modulo.js?v=1" data-token="qc_token" defer></script>
 </body>
