@@ -4469,7 +4469,9 @@ function calLayoutDayEvents(events) {
   return placed;
 }
 
-async function calRender() {
+async function calRender(opciones) {
+  const soloLista = opciones?.soloLista === true;
+  if (soloLista && calMode !== 'mine') return;
   if (calMode !== 'mine') window.qbCalendario?.restaurarAgenda(document.getElementById('cal-list'));
   document.getElementById('cal-tab-area').className = 'cal-tab ' + (calMode === 'area' ? 'active' : '');
   document.getElementById('cal-tab-mine').className = 'cal-tab ' + (calMode === 'mine' ? 'active' : '');
@@ -4551,14 +4553,16 @@ async function calLoad() {
     }
     if (calFilters.type) meetings = meetings.filter(m => (m.meeting_type || '').toLowerCase() === calFilters.type.toLowerCase());
     calMeetings = meetings;
+    if (soloLista && calMode !== 'mine') return;
     calRenderList();
-    if (calMode === 'mine') {
+    if (calMode === 'mine' && !soloLista) {
       const agenda = document.getElementById('cal-list');
       window.qbNotif?.calendario().then(cal => {
         if (calMode === 'mine') cal.organizarAgenda(agenda, calRender);
       }).catch(() => {});
     }
   } catch (err) {
+    if (soloLista) return;
     document.getElementById('cal-list').innerHTML = `<div class="card" style="padding:24px;text-align:center;color:var(--text-muted)">${calEsc(err.message || 'Error al cargar el calendario')}</div>`;
   }
 }
@@ -14441,7 +14445,7 @@ document.getElementById('topbar-btn-eye')?.addEventListener('click', () => {
 </script>
 <!-- Estado del servidor QUBIRA (tiempo encendido y horas de Render) -->
 <script src="https://api-qubira.onrender.com/api/public/estado.js" defer></script>
-<script src="https://api-qubira.onrender.com/api/public/notificaciones.js?v=20261206agenda2" data-token="qc_token" defer></script>
+<script src="https://api-qubira.onrender.com/api/public/notificaciones.js?v=20261206agenda3" data-token="qc_token" defer></script>
 <script src="https://api-qubira.onrender.com/api/public/sesion-red.js" data-token="qc_token" defer></script>
 <script src="https://api-qubira.onrender.com/api/public/doc-seguro.js" data-token="qc_token" data-modulo="ODN" defer></script>
 
