@@ -3393,7 +3393,7 @@ async function navigate(page) {
   if (['crear-proforma', 'crear-contrato', 'consultar-proforma', 'revisar-contrato', 'dashboard'].includes(page)) await cargarDivisas();
 
   if (page === 'dashboard') renderDashboard();
-  if (page === 'calendario') calRender();
+  if (page === 'calendario') { calMode = 'mine'; calRender(); }
   if (page === 'catalogo')  renderCatalogo();
   if (page === 'renovaciones') qcRenovaciones();
   if (page === 'pendientes') { const c = document.getElementById('bandeja-docs'); const dib = () => window.qbBandeja.render(c, { token: () => localStorage.getItem('qc_token') }); if (window.qbBandeja) dib(); else { c.textContent = 'Cargando tus pendientes…'; document.addEventListener('qb-bandeja-lista', dib, { once: true }); } }
@@ -4470,6 +4470,7 @@ function calLayoutDayEvents(events) {
 }
 
 async function calRender() {
+  if (calMode !== 'mine') window.qbCalendario?.restaurarAgenda(document.getElementById('cal-list'));
   document.getElementById('cal-tab-area').className = 'cal-tab ' + (calMode === 'area' ? 'active' : '');
   document.getElementById('cal-tab-mine').className = 'cal-tab ' + (calMode === 'mine' ? 'active' : '');
   document.getElementById('cal-tab-week').className = 'cal-tab ' + (calMode === 'week' ? 'active' : '');
@@ -4551,6 +4552,12 @@ async function calLoad() {
     if (calFilters.type) meetings = meetings.filter(m => (m.meeting_type || '').toLowerCase() === calFilters.type.toLowerCase());
     calMeetings = meetings;
     calRenderList();
+    if (calMode === 'mine') {
+      const agenda = document.getElementById('cal-list');
+      window.qbNotif?.calendario().then(cal => {
+        if (calMode === 'mine') cal.organizarAgenda(agenda, calRender);
+      }).catch(() => {});
+    }
   } catch (err) {
     document.getElementById('cal-list').innerHTML = `<div class="card" style="padding:24px;text-align:center;color:var(--text-muted)">${calEsc(err.message || 'Error al cargar el calendario')}</div>`;
   }
@@ -14434,7 +14441,7 @@ document.getElementById('topbar-btn-eye')?.addEventListener('click', () => {
 </script>
 <!-- Estado del servidor QUBIRA (tiempo encendido y horas de Render) -->
 <script src="https://api-qubira.onrender.com/api/public/estado.js" defer></script>
-<script src="https://api-qubira.onrender.com/api/public/notificaciones.js?v=20261121" data-token="qc_token" defer></script>
+<script src="https://api-qubira.onrender.com/api/public/notificaciones.js?v=20261206agenda" data-token="qc_token" defer></script>
 <script src="https://api-qubira.onrender.com/api/public/sesion-red.js" data-token="qc_token" defer></script>
 <script src="https://api-qubira.onrender.com/api/public/doc-seguro.js" data-token="qc_token" data-modulo="ODN" defer></script>
 
